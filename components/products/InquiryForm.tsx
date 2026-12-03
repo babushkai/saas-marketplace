@@ -2,13 +2,15 @@
 
 import { useState, useRef } from "react";
 import { useToast } from "@/components/ui/Toast";
+import { trackEvent } from "@/lib/track";
 
 interface InquiryFormProps {
   productId: string;
   productName: string;
+  sellerName?: string;
 }
 
-export function InquiryForm({ productId, productName }: InquiryFormProps) {
+export function InquiryForm({ productId, productName, sellerName }: InquiryFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -38,6 +40,7 @@ export function InquiryForm({ productId, productName }: InquiryFormProps) {
         throw new Error("送信に失敗しました");
       }
 
+      trackEvent("inquiry_submit", { product_id: productId });
       setIsSubmitted(true);
       showToast("お問い合わせを送信しました", "success");
       formRef.current?.reset();
@@ -86,7 +89,8 @@ export function InquiryForm({ productId, productName }: InquiryFormProps) {
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
       <p className="text-sm text-gray-600">
-        「{productName}」について詳しく知りたい方はお問い合わせください。
+        「{productName}」について、料金や導入方法などを質問できます。
+        {sellerName ? `内容は提供元の${sellerName}に届きます。` : "内容は提供元に届きます。"}
       </p>
 
       <div>
@@ -97,6 +101,7 @@ export function InquiryForm({ productId, productName }: InquiryFormProps) {
           type="text"
           id="name"
           name="name"
+          autoComplete="name"
           required
           className="input"
           placeholder="山田 太郎"
@@ -111,6 +116,8 @@ export function InquiryForm({ productId, productName }: InquiryFormProps) {
           type="email"
           id="email"
           name="email"
+          autoComplete="email"
+          inputMode="email"
           required
           className="input"
           placeholder="taro@example.com"
@@ -125,6 +132,7 @@ export function InquiryForm({ productId, productName }: InquiryFormProps) {
           type="text"
           id="company"
           name="company"
+          autoComplete="organization"
           className="input"
           placeholder="株式会社サンプル"
         />
@@ -149,8 +157,11 @@ export function InquiryForm({ productId, productName }: InquiryFormProps) {
         disabled={isSubmitting}
         className="btn btn-primary w-full"
       >
-        {isSubmitting ? "送信中..." : "送信する"}
+        {isSubmitting ? "送信中..." : "問い合わせを送信する（無料）"}
       </button>
+      <p className="text-xs text-gray-500 text-center">
+        個人情報の取り扱いは<a href="/privacy" className="underline hover:text-gray-700">プライバシーポリシー</a>をご確認ください。
+      </p>
     </form>
   );
 }

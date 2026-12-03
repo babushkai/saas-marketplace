@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { trackEvent } from "@/lib/track";
+
+const QUICK_TAGS = ["マーケティング", "CRM", "経理", "開発ツール"];
 
 export function HeroSearch() {
   const [query, setQuery] = useState("");
@@ -9,6 +13,7 @@ export function HeroSearch() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    trackEvent("search", { source: "home_hero", has_query: query.trim().length > 0 });
     if (query.trim()) {
       router.push(`/products?q=${encodeURIComponent(query.trim())}`);
     } else {
@@ -25,7 +30,9 @@ export function HeroSearch() {
           </svg>
         </div>
         <input
-          type="text"
+          type="search"
+          enterKeyHint="search"
+          aria-label="SaaS製品・ツールを検索"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="SaaS製品・ツールを検索..."
@@ -39,15 +46,16 @@ export function HeroSearch() {
         </button>
       </div>
       <div className="flex gap-2 mt-3 flex-wrap">
-        {["マーケティング", "CRM", "経理", "開発ツール"].map((tag) => (
-          <button
+        {QUICK_TAGS.map((tag) => (
+          <Link
             key={tag}
-            type="button"
-            onClick={() => router.push(`/products?q=${encodeURIComponent(tag)}`)}
-            className="text-xs text-white/80 bg-white/15 hover:bg-white/25 px-3 py-1 rounded-full transition-colors"
+            href={`/products?q=${encodeURIComponent(tag)}`}
+            data-track="search_tag_click"
+            data-track-tag={tag}
+            className="text-sm text-white bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition-colors"
           >
             {tag}
-          </button>
+          </Link>
         ))}
       </div>
     </form>

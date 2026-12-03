@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ProductCard } from "@/components/products/ProductCard";
 import { StaggerGrid } from "@/components/ui/StaggerGrid";
-import { Reveal } from "@/components/ui/Reveal";
 import { Hero } from "@/components/home/Hero";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { createServerSupabaseClient } from "@/lib/supabase";
@@ -70,27 +69,22 @@ async function getCategoryCounts(): Promise<Record<string, number>> {
 export default async function HomePage() {
   const [categoryCounts, popularProducts, newArrivals] = await Promise.all([
     getCategoryCounts(),
-    getPopularProducts(9),
+    getPopularProducts(6),
     getNewArrivals(6),
   ]);
 
   const totalProducts = Object.values(categoryCounts).reduce((a, b) => a + b, 0);
-  // Split the same popular-products fetch into a small hero social-proof strip
-  // and the Trending Products grid below, so the two sections don't repeat
-  // the same items back-to-back.
-  const heroFeatured = popularProducts.slice(0, 3);
-  const trendingProducts = popularProducts.slice(3, 9);
+  const trendingProducts = popularProducts;
 
   return (
     <div>
       <Hero
         totalProducts={totalProducts}
         categoryCount={PRODUCT_CATEGORIES.length}
-        featuredProducts={heroFeatured}
       />
 
       {/* Categories Section */}
-      <Reveal as="section" className="py-16 bg-white">
+      <section className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading title="カテゴリーから探す" href="/products" />
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -98,6 +92,8 @@ export default async function HomePage() {
               <Link
                 key={category.id}
                 href={`/products?category=${category.id}`}
+                data-track="category_click"
+                data-track-category={category.id}
                 className="group card-interactive flex flex-col items-center gap-3 rounded-xl border border-gray-200 bg-white overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
               >
                 <div className={`w-full h-2 ${CATEGORY_BG_COLORS[category.id] || "bg-gray-500"}`} />
@@ -120,11 +116,11 @@ export default async function HomePage() {
             ))}
           </div>
         </div>
-      </Reveal>
+      </section>
 
       {/* Trending Products */}
       {trendingProducts.length > 0 && (
-        <Reveal as="section" className="py-16 bg-gray-50">
+        <section className="py-16 bg-gray-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <SectionHeading
               title="人気プロダクト"
@@ -133,18 +129,18 @@ export default async function HomePage() {
             />
             {/* Mobile: horizontal scroll / Desktop: grid */}
             <div className="flex gap-5 overflow-x-auto pb-4 md:grid md:grid-cols-3 md:overflow-visible md:pb-0 scrollbar-thin">
-              {trendingProducts.map((product) => (
+              {trendingProducts.map((product, i) => (
                 <div key={product.id} className="min-w-[280px] md:min-w-0">
-                  <ProductCard product={product} />
+                  <ProductCard product={product} trackSource="home_popular" position={i + 1} />
                 </div>
               ))}
             </div>
           </div>
-        </Reveal>
+        </section>
       )}
 
       {/* New Arrivals */}
-      <Reveal as="section" className={`py-16 ${trendingProducts.length > 0 ? "bg-white" : "bg-gray-50"}`}>
+      <section className={`py-16 ${trendingProducts.length > 0 ? "bg-white" : "bg-gray-50"}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
             title="新着プロダクト"
@@ -152,15 +148,15 @@ export default async function HomePage() {
             href="/products"
           />
           <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {newArrivals.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {newArrivals.map((product, i) => (
+              <ProductCard key={product.id} product={product} trackSource="home_new" position={i + 1} />
             ))}
           </StaggerGrid>
         </div>
-      </Reveal>
+      </section>
 
       {/* Value Proposition */}
-      <Reveal as="section" className="py-16 bg-gray-50 border-t border-gray-200">
+      <section className="py-16 bg-gray-50 border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 className="section-title mx-auto mb-0">SaaSマーケットの特長</h2>
@@ -198,13 +194,10 @@ export default async function HomePage() {
             ))}
           </div>
         </div>
-      </Reveal>
+      </section>
 
       {/* CTA Section */}
-      <Reveal
-        as="section"
-        className="py-16 md:py-20 bg-primary-700 text-white"
-      >
+      <section className="py-16 md:py-20 bg-primary-700 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <div>
@@ -218,6 +211,8 @@ export default async function HomePage() {
               </p>
               <Link
                 href="/sign-up"
+                data-track="seller_signup_click"
+                data-track-source="home_cta"
                 className="inline-flex items-center gap-2 bg-white text-primary-700 font-bold px-7 py-3.5 rounded-lg hover:bg-primary-50 transition-colors"
               >
                 無料で出品を始める
@@ -247,7 +242,7 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </Reveal>
+      </section>
     </div>
   );
 }

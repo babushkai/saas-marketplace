@@ -175,8 +175,8 @@ export default async function SellerPage({ params }: SellerPageProps) {
         </h2>
         {products.length > 0 ? (
           <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {products.map((product, i) => (
+              <ProductCard key={product.id} product={product} trackSource="seller_page" position={i + 1} />
             ))}
           </StaggerGrid>
         ) : (
