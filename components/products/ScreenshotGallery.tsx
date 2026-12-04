@@ -5,6 +5,7 @@ import Image from "next/image";
 
 interface ScreenshotGalleryProps {
   screenshots: string[];
+  productName: string;
 }
 
 function isSafeUrl(url: string): boolean {
@@ -16,7 +17,7 @@ function isSafeUrl(url: string): boolean {
   }
 }
 
-export function ScreenshotGallery({ screenshots }: ScreenshotGalleryProps) {
+export function ScreenshotGallery({ screenshots, productName }: ScreenshotGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const safeScreenshots = (screenshots ?? []).filter(isSafeUrl);
@@ -35,10 +36,11 @@ export function ScreenshotGallery({ screenshots }: ScreenshotGalleryProps) {
       >
         <Image
           src={activeUrl}
-          alt={`Screenshot ${activeIndex + 1}`}
+          alt={`${productName}の画面 ${activeIndex + 1}`}
           fill
-          className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
-          unoptimized
+          priority={activeIndex === 0}
+          sizes="(min-width: 1280px) 800px, (min-width: 1024px) 66vw, 100vw"
+          className="object-cover"
         />
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
         <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 text-white text-xs px-2 py-1 rounded-md flex items-center gap-1">
@@ -55,20 +57,22 @@ export function ScreenshotGallery({ screenshots }: ScreenshotGalleryProps) {
           {safeScreenshots.map((url, i) => (
             <button
               key={url}
+              type="button"
               onClick={() => setActiveIndex(i)}
+              aria-pressed={i === activeIndex}
               className={`relative flex-shrink-0 w-20 h-14 rounded-lg overflow-hidden transition-all ${
                 i === activeIndex
                   ? "ring-2 ring-primary-500 ring-offset-2 opacity-100"
                   : "opacity-60 hover:opacity-90"
               }`}
-              aria-label={`Screenshot ${i + 1}`}
+              aria-label={`画面 ${i + 1} を表示`}
             >
               <Image
                 src={url}
-                alt={`Thumbnail ${i + 1}`}
+                alt=""
                 fill
+                sizes="80px"
                 className="object-cover"
-                unoptimized
               />
             </button>
           ))}

@@ -113,7 +113,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const seller = product.seller;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-28 lg:pb-8">
       <ProductJsonLd
         name={product.name}
         description={product.tagline}
@@ -147,7 +147,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             {/* Visual zone */}
             {screenshots.length > 0 ? (
               <div className="p-4 pb-0">
-                <ScreenshotGallery screenshots={screenshots} />
+                <ScreenshotGallery screenshots={screenshots} productName={product.name} />
               </div>
             ) : (
               <div className={`relative h-32 sm:h-40 ${categoryColor.gradient}`}>
@@ -222,21 +222,31 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
 
             {/* CTA bar */}
-            <div className="mt-5 px-6 py-4 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row gap-3">
-              {product.website_url ? (
+            <div className="mt-5 px-6 py-4 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3">
+              <a
+                href="#inquiry"
+                data-track="inquiry_cta_click"
+                data-track-slug={product.slug}
+                data-track-source="product_header"
+                className="btn btn-primary btn-lg justify-center"
+              >
+                この製品について問い合わせる
+              </a>
+              {product.website_url && (
                 <a
                   href={product.website_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-primary btn-lg flex-1 sm:flex-none justify-center"
+                  data-track="outbound_website_click"
+                  data-track-slug={product.slug}
+                  className="btn btn-outline btn-lg justify-center"
                 >
                   公式サイトを見る
-                  <svg className="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
+                  <span className="sr-only">（新しいタブで開きます）</span>
                 </a>
-              ) : (
-                <span className="text-sm text-gray-400 py-2">公式サイトは未登録です</span>
               )}
               <ShareButton title={product.name} text={product.tagline} />
             </div>
@@ -302,8 +312,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 </Link>
               </div>
               <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {relatedProducts.map((relatedProduct) => (
-                  <ProductCard key={relatedProduct.id} product={relatedProduct} />
+                {relatedProducts.map((relatedProduct, i) => (
+                  <ProductCard
+                    key={relatedProduct.id}
+                    product={relatedProduct}
+                    trackSource="product_related"
+                    position={i + 1}
+                  />
                 ))}
               </StaggerGrid>
             </div>
@@ -312,6 +327,23 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
         {/* Sidebar */}
         <div className="lg:col-span-1 space-y-6">
+          {/* Inquiry form first: it is the main action on this page */}
+          <div id="inquiry" className="card overflow-hidden scroll-mt-24">
+            <div className="bg-primary-50 px-6 py-4 border-b border-primary-100">
+              <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2.5">
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/70 shadow-sm flex-shrink-0">
+                  <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                </span>
+                お問い合わせ
+              </h2>
+              <p className="text-sm text-primary-700/70 mt-1">導入検討中ですか？ 気軽にご相談ください。</p>
+            </div>
+            <div className="p-6">
+              <InquiryForm productId={product.id} productName={product.name} sellerName={seller?.display_name} />
+            </div>
+          </div>
           {/* Seller Info — enhanced with gradient header band */}
           {seller ? (
             <div className="card overflow-visible">
@@ -397,23 +429,29 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
           )}
 
-          {/* Inquiry Form — with gradient header */}
-          <div className="card overflow-hidden sticky top-24">
-            <div className="bg-primary-50 px-6 py-4 border-b border-primary-100">
-              <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2.5">
-                <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/70 shadow-sm flex-shrink-0">
-                  <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                  </svg>
-                </span>
-                お問い合わせ
-              </h2>
-              <p className="text-sm text-primary-700/70 mt-1">導入検討中ですか？ 気軽にご相談ください。</p>
-            </div>
-            <div className="p-6">
-              <InquiryForm productId={product.id} productName={product.name} />
-            </div>
+        </div>
+      </div>
+
+      <div
+        id="mobile-cta"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur-sm px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="flex items-center gap-3 max-w-7xl mx-auto">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-gray-900 truncate">{product.name}</p>
+            <p className="text-xs text-gray-500 truncate">
+              {product.price_info || getPricingLabel(product.pricing_type)}
+            </p>
           </div>
+          <a
+            href="#inquiry"
+            data-track="inquiry_cta_click"
+            data-track-slug={product.slug}
+            data-track-source="mobile_sticky"
+            className="btn btn-primary flex-shrink-0"
+          >
+            問い合わせる
+          </a>
         </div>
       </div>
     </div>

@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { HeroSearch } from "@/components/home/HeroSearch";
-import type { ProductWithStats } from "@/types/database";
 
 interface HeroProps {
   totalProducts: number;
   categoryCount: number;
-  featuredProducts?: ProductWithStats[];
 }
 
 export function Hero({ totalProducts, categoryCount }: HeroProps) {
@@ -32,7 +30,11 @@ export function Hero({ totalProducts, categoryCount }: HeroProps) {
           <HeroSearch />
           <p className="mt-4 text-sm text-primary-100">
             SaaSを提供している方は{" "}
-            <Link href="/sign-up" className="text-white font-medium underline underline-offset-2 hover:text-primary-100">
+            <Link
+              href="/sign-up"
+              data-track="seller_signup_click"
+              data-track-source="home_hero"
+              className="text-white font-medium underline underline-offset-2 hover:text-primary-100">
               無料で出品できます →
             </Link>
           </p>

@@ -129,8 +129,8 @@ function SearchContent() {
               </div>
             ) : results.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {results.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {results.map((product, i) => (
+                  <ProductCard key={product.id} product={product} trackSource="search" position={i + 1} />
                 ))}
               </div>
             ) : (

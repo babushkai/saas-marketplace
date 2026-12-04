@@ -10,6 +10,7 @@ import { Header, HeaderSkeleton } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/seo/JsonLd";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { ClickTracker } from "@/components/analytics/ClickTracker";
 import { BackToTop } from "@/components/ui/BackToTop";
 import { Providers } from "@/components/providers/Providers";
 import { SITE_URL } from "@/lib/site";
@@ -119,6 +120,7 @@ export default function RootLayout({
         <Analytics />
         <SpeedInsights />
         <GoogleAnalytics />
+        <ClickTracker />
       </body>
     </html>
   );

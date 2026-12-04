@@ -414,8 +414,14 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           {/* Products Grid */}
           <Suspense fallback={<ProductsLoading />}>
             <StaggerGrid className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "grid grid-cols-1 gap-4"}>
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} compact={viewMode === "list"} />
+              {products.map((product, i) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  compact={viewMode === "list"}
+                  trackSource="products_list"
+                  position={(currentPage > 1 ? currentPage - 1 : 0) * ITEMS_PER_PAGE + i + 1}
+                />
               ))}
             </StaggerGrid>
           </Suspense>
