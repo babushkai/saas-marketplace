@@ -28,6 +28,7 @@ export function ProductFilters({ selectedCategory, selectedPricing, categoryCoun
 
   const updateFilters = useCallback((category: string, pricing: string[]) => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
 
     if (category && category !== "all") {
       params.set("category", category);
