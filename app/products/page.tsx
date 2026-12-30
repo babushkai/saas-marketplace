@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ProductFilters } from "@/components/products/ProductFilters";
@@ -56,14 +57,25 @@ interface ProductsResult {
   totalCount: number;
 }
 
-async function getCategoryCounts(): Promise<Record<string, number>> {
+function applyFilters<T extends {
+  or(expression: string): T;
+  in(column: string, values: string[]): T;
+}>(query: T, search?: string, pricing?: string[]): T {
+  if (search?.trim()) {
+    query = query.or(`name.ilike.%${search}%,tagline.ilike.%${search}%,description.ilike.%${search}%`);
+  }
+  if (pricing?.length) {
+    query = query.in("pricing_type", pricing);
+  }
+  return query;
+}
+
+async function getCategoryCounts(search: string, pricing: string[]): Promise<Record<string, number>> {
   const supabase = createServerSupabaseClient();
   if (!supabase) return {};
 
-  const { data, error } = await supabase
-    .from("products")
-    .select("category")
-    .eq("is_published", true);
+  const query = supabase.from("products").select("category").eq("is_published", true);
+  const { data, error } = await applyFilters(query, search, pricing);
 
   if (error || !data) return {};
 
@@ -97,42 +109,13 @@ async function getProducts(
     return getProductsPopularSort(supabase, category, search, pricing, page);
   }
 
-  // Standard sort path
-  let countQuery = supabase
-    .from("products")
-    .select("*", { count: "exact", head: true })
-    .eq("is_published", true);
-
-  if (category && category !== "all") {
-    countQuery = countQuery.eq("category", category);
-  }
-
-  if (search && search.trim()) {
-    countQuery = countQuery.or(`name.ilike.%${search}%,tagline.ilike.%${search}%,description.ilike.%${search}%`);
-  }
-
-  if (pricing && pricing.length > 0) {
-    countQuery = countQuery.in("pricing_type", pricing);
-  }
-
-  const { count } = await countQuery;
-  const totalCount = count || 0;
-
-  let query = supabase
-    .from("products")
-    .select("*")
-    .eq("is_published", true);
-
+  let query = applyFilters(
+    supabase.from("products").select("*", { count: "exact" }).eq("is_published", true),
+    search,
+    pricing
+  );
   if (category && category !== "all") {
     query = query.eq("category", category);
-  }
-
-  if (search && search.trim()) {
-    query = query.or(`name.ilike.%${search}%,tagline.ilike.%${search}%,description.ilike.%${search}%`);
-  }
-
-  if (pricing && pricing.length > 0) {
-    query = query.in("pricing_type", pricing);
   }
 
   switch (sort) {
@@ -156,14 +139,17 @@ async function getProducts(
   const to = from + ITEMS_PER_PAGE - 1;
   query = query.range(from, to);
 
-  const { data, error } = await query;
+  const { data, count, error } = await query;
 
   if (error) {
+    if (error.code === "PGRST103" && currentPage > 1) {
+      return { products: [], totalCount: 0 };
+    }
     console.error("Failed to fetch products:", error);
     return { products: [], totalCount: 0 };
   }
 
-  return { products: data || [], totalCount };
+  return { products: data || [], totalCount: count ?? 0 };
 }
 
 async function getProductsPopularSort(
@@ -181,14 +167,7 @@ async function getProductsPopularSort(
   if (category && category !== "all") {
     query = query.eq("category", category);
   }
-  if (search && search.trim()) {
-    query = query.or(`name.ilike.%${search}%,tagline.ilike.%${search}%,description.ilike.%${search}%`);
-  }
-  if (pricing && pricing.length > 0) {
-    query = query.in("pricing_type", pricing);
-  }
-
-  const { data: allIds } = await query;
+  const { data: allIds } = await applyFilters(query, search, pricing);
   if (!allIds || allIds.length === 0) {
     return { products: [], totalCount: 0 };
   }
@@ -240,7 +219,6 @@ function buildFilterUrl(
   if (currentParams.category && removeKey !== "category") params.set("category", currentParams.category);
   if (currentParams.q && removeKey !== "q") params.set("q", currentParams.q);
   if (currentParams.sort) params.set("sort", currentParams.sort);
-  if (currentParams.page) params.set("page", currentParams.page);
   if (currentParams.view) params.set("view", currentParams.view);
 
   if (currentParams.pricing) {
@@ -287,14 +265,18 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const selectedPricing = searchParams.pricing?.split(",").filter(Boolean) || [];
   const sortOption = searchParams.sort || "newest";
   const viewMode = searchParams.view === "list" ? "list" : "grid";
-  const currentPage = parseInt(searchParams.page || "1", 10);
+  const requestedPage = Number(searchParams.page);
+  const currentPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
   const [{ products, totalCount }, categoryCounts] = await Promise.all([
     getProducts(selectedCategory, searchQuery, selectedPricing, sortOption, currentPage),
-    getCategoryCounts(),
+    getCategoryCounts(searchQuery, selectedPricing),
   ]);
 
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
+  if (currentPage > 1 && currentPage > totalPages) {
+    redirect(buildFilterUrl(searchParams, "page"));
+  }
   const hasFilters = selectedCategory !== "all" || searchQuery || selectedPricing.length > 0;
   const categoryName = selectedCategory !== "all" ? getCategoryNameById(selectedCategory) : undefined;
 

@@ -18,6 +18,7 @@ export function SearchBar({ defaultValue = "" }: SearchBarProps) {
 
   const handleSearch = useCallback((searchQuery: string) => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
 
     if (searchQuery.trim()) {
       params.set("q", searchQuery.trim());
